@@ -8,7 +8,7 @@ AI coding tools are making software development more accessible than ever. But b
 
 Every feature introduces decisions about architecture, technology, security, data, integration, scalability and maintainability.
 
-**Beyond the Prompt** is an open collection of reusable AI skills designed to help developers and AI coding assistants think through those decisions before implementing them.
+**Beyond the Prompt** is an open collection of reusable AI architecture skills designed to help developers and AI coding assistants think through those decisions before implementing them.
 
 The goal is simple: help people move beyond the initial prompt and make more informed architectural decisions about the software they build.
 
@@ -18,6 +18,7 @@ The goal is simple: help people move beyond the initial prompt and make more inf
 |---|---|---|
 | 01 | [Database Architecture & Selection](skills/01-database-architecture/) | Where application data should live and which storage technologies are appropriate |
 | 02 | [Identity & Access Architecture](skills/02-identity-and-access-architecture/) | How users are identified, authenticated, authorised and protected |
+| 03 | [Knowledge Integration & RAG Architecture](skills/03-knowledge-integration-and-rag/) | How applications access, retrieve, govern and use organisational knowledge and live business information |
 
 More skills will be added to explore the architectural decisions involved in building real-world applications.
 
@@ -41,13 +42,13 @@ The intention is to encourage better decisions, not introduce unnecessary comple
 ## Using the Skills
 
 1. Browse the `skills/` directory and select the relevant skill.
-2. Copy the skill folder into the skills or instructions directory supported by your AI coding environment.
+2. Copy the required skill folder into the skills or instructions directory supported by your AI coding environment.
 3. Open your application repository in your AI coding assistant.
 4. Describe the feature or architectural problem you want to address.
 5. Ask the assistant to use the relevant skill to assess the requirement and recommend an approach.
 6. Review the recommendation before asking the assistant to implement it.
 
-Each skill contains its own instructions and supporting resources.
+Each skill includes instructions, a decision framework, practical examples and an output template.
 
 Installation paths and supported skill formats vary between AI coding tools and versions. Refer to the documentation for your chosen environment.
 
@@ -60,10 +61,37 @@ beyond-the-prompt/
 ├── CONTRIBUTING.md
 ├── skills/
 │   ├── 01-database-architecture/
-│   └── 02-identity-and-access-architecture/
+│   │   ├── SKILL.md
+│   │   ├── decision-framework.md
+│   │   ├── examples.md
+│   │   └── output-template.md
+│   ├── 02-identity-and-access-architecture/
+│   │   ├── SKILL.md
+│   │   ├── decision-framework.md
+│   │   ├── examples.md
+│   │   └── output-template.md
+│   └── 03-knowledge-integration-and-rag/
+│       ├── README.md
+│       ├── SKILL.md
+│       ├── decision-framework.md
+│       ├── examples.md
+│       └── output-template.md
 └── docs/
     └── getting-started.md
 ```
+
+## Design Principles
+
+The skills follow a common set of principles:
+
+- **Problem first:** Understand the business requirement before selecting technology.
+- **Context matters:** Inspect the existing application before recommending changes.
+- **Reuse before adding:** Prefer existing capabilities where they meet the requirements.
+- **Explain trade-offs:** Make assumptions, benefits, risks and limitations explicit.
+- **Proportionate architecture:** Avoid unnecessary complexity and infrastructure.
+- **Security by design:** Consider identity, access, data protection and operational controls.
+- **Validate before implementing:** Define how architectural decisions and outcomes will be tested.
+- **Human judgement matters:** AI recommendations should support, not replace, engineering decisions.
 
 ## Disclaimer
 
