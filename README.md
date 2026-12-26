@@ -20,6 +20,7 @@ The goal is simple: help people move beyond the initial prompt and make more inf
 | 02 | [Identity & Access Architecture](skills/02-identity-and-access-architecture/) | How users are identified, authenticated, authorised and protected |
 | 03 | [Knowledge Integration & RAG Architecture](skills/03-knowledge-integration-and-rag/) | How applications access, retrieve, govern and use organisational knowledge |
 | 04 | [AI Agent Integration & Business Capabilities](skills/04-ai-agent-integration-and-business-capabilities/) | How AI agents access external APIs, interact with business systems and execute controlled actions |
+| 05 | [Workflow & Business Process Architecture](skills/05-workflow-and-business-process-architecture/) | How applications coordinate business processes, people, responsibilities, decisions, approvals and different stages |
 
 More skills will be added to explore the architectural decisions involved in building real-world applications.
 
@@ -77,7 +78,13 @@ beyond-the-prompt/
 │   │   ├── decision-framework.md
 │   │   ├── examples.md
 │   │   └── output-template.md
-│   └── 04-ai-agent-integration-and-business-capabilities/
+│   ├── 04-ai-agent-integration-and-business-capabilities/
+│   │   ├── README.md
+│   │   ├── SKILL.md
+│   │   ├── decision-framework.md
+│   │   ├── examples.md
+│   │   └── output-template.md
+│   └── 05-workflow-and-business-process-architecture/
 │       ├── README.md
 │       ├── SKILL.md
 │       ├── decision-framework.md

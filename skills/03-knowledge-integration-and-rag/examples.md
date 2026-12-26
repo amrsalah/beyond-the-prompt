@@ -1,283 +1,462 @@
-# Worked Example: Company Policy AI Assistant
+# Knowledge Integration & RAG — Examples
 
-This example demonstrates how an AI coding assistant should apply the Knowledge Integration & RAG skill to a real application requirement.
+These examples demonstrate how to apply the skill to realistic application requirements.
 
-## 1. The user's prompt
+They are decision-making examples, not fixed reference architectures. Technology choices must be validated against the actual application and environment.
 
-I want to build an AI assistant for our company.
+---
 
-Employees should be able to ask questions such as:
+## Example 1 — Internal Company Policy Assistant
 
-- What is our annual leave policy?
-- How many days of parental leave are available?
-- What is the process for requesting business travel?
-- Can I claim expenses for working from home?
+### Business request
 
-The assistant should read our internal PDF and Word documents and answer questions based on company policies.
+"Build an AI assistant that allows employees to ask questions about company policies, HR procedures and internal guidelines."
 
-It should provide references to the documents it uses.
+### Understand the requirement
 
-Some documents are only accessible to HR and management, so employees should not be able to retrieve restricted information.
+The application needs to:
 
-I want to use AI to build this feature. Recommend the architecture and implementation approach.
+- Answer questions using internal documents.
+- Find relevant sections across multiple documents.
+- Provide references to the source material.
+- Respect employee access permissions.
+- Reflect updated or superseded policies.
+- Avoid inventing answers when a policy does not cover a question.
 
-## 2. How the AI should analyse the requirement
+### Architecture assessment
 
-Before writing code, the assistant should identify the architectural requirements.
-
-| Requirement | Architectural implication |
+| Question | Assessment |
 |---|---|
-| Questions across multiple documents | Document retrieval |
-| Natural-language questions | Semantic or hybrid search |
-| PDF and Word files | Document extraction and processing |
-| References to source documents | Citation and source tracking |
-| Restricted HR documents | Permission-aware retrieval |
-| Updated policies | Index synchronisation |
-| Answers based on company policies | Grounded generation |
-| Unknown answers | Explicit uncertainty handling |
+| Information type | Unstructured documents |
+| Source of truth | Approved document repository |
+| Freshness | Depends on policy update frequency |
+| Query style | Natural-language questions |
+| Access control | Employee and potentially document-level permissions |
+| Evidence | Source title and section reference required |
+| Transactional actions | Not required for the initial use case |
 
-## 3. Architecture decision
+### Recommended pattern
 
-**Recommended approach: Retrieval-Augmented Generation (RAG).**
+**RAG with permission-aware retrieval.**
 
-Why?
+A possible logical flow:
 
-The application needs to retrieve relevant sections from a collection of internal documents before generating an answer.
+1. Approved documents are discovered from the source repository.
+2. Documents are extracted and processed.
+3. Content is divided into meaningful sections.
+4. Metadata and access-control attributes are captured.
+5. Content is indexed for keyword and/or semantic retrieval.
+6. An employee asks a question.
+7. The application validates identity and access.
+8. Relevant permitted content is retrieved.
+9. The model generates an answer using that content.
+10. The response includes references to the supporting documents.
 
-The documents are too extensive to include in every model request, and the collection may change over time.
+### Important design decisions
 
-A RAG architecture is appropriate, provided that the existing platform does not already offer sufficient document retrieval capabilities.
+- The document repository remains the source of truth.
+- Policy versions and effective dates must be retained.
+- Superseded policies must not be presented as current guidance without qualification.
+- Permissions must be enforced before retrieved content is provided to the model.
+- The application must distinguish an approved policy from an informal document.
+- If evidence is insufficient, the assistant should say so.
 
-### Proposed logical architecture
+### What not to do
 
-```text
-                 EMPLOYEE
-                    |
-                    v
-              Web Application
-                    |
-                    v
-             Authentication
-                    |
-                    v
-             AI Assistant API
-                    |
-                    v
-           Retrieval Orchestrator
-                    |
-           +--------+--------+
-           |                 |
-           v                 v
-     Access Control     Search / Retrieval
-                             |
-                             v
-                      Knowledge Index
-                             |
-                             v
-                      Relevant Sections
-                             |
-                             v
-                       AI Model
-                             |
-                             v
-                  Answer + Citations
-```
+- Give every employee access to every indexed document.
+- Index documents without preserving source references.
+- Assume that the newest uploaded file is always the approved version.
+- Let the model invent policy interpretations without evidence.
+- Build a separate vector database if existing search capabilities are sufficient.
 
-A separate ingestion flow maintains the knowledge index:
+### Acceptance criteria
 
-```text
-Company Document Repository
-            |
-            v
-      Document Connector
-            |
-            v
-     Content Extraction
-            |
-            v
-     Metadata Processing
-            |
-            v
-      Content Chunking
-            |
-            v
-      Search / Indexing
-            |
-            v
-       Knowledge Index
-```
+- An authorised employee can retrieve relevant approved policy content.
+- An unauthorised employee cannot retrieve restricted content.
+- Answers provide valid source references.
+- Superseded content is handled according to policy.
+- Questions without supporting evidence do not receive fabricated answers.
+- Document updates and deletions are reflected within the agreed freshness target.
 
-These are logical capabilities. They do not necessarily require separate deployed services.
+---
 
-## 4. Technology selection
+## Example 2 — Customer Support Assistant
 
-The AI should inspect the existing application before selecting specific technologies.
+### Business request
 
-An example decision could look like this:
+"Build an AI customer support assistant that can answer questions about our products and help customers with their orders."
 
-| Capability | Candidate technology | Reason |
+### Understand the requirement
+
+The application needs to answer two different kinds of questions:
+
+1. Knowledge questions about products, terms, conditions and support guidance.
+2. Operational questions about an individual customer's account and order.
+
+It may also need to perform actions such as initiating a return or creating a support case.
+
+### Architecture assessment
+
+| Information | Type | Candidate source |
 |---|---|---|
-| Original documents | Existing document storage | Preserve source documents |
-| Document extraction | Appropriate PDF/DOCX parser | Extract searchable content |
-| Search | Existing search platform or PostgreSQL capabilities | Avoid unnecessary infrastructure |
-| Semantic retrieval | pgvector or existing vector search | Support conceptual matching |
-| AI model | Existing approved model provider | Generate grounded answers |
-| Backend | Existing application API | Centralise permissions |
-| Authentication | Existing identity provider | Reuse established identity |
-| Monitoring | Existing observability platform | Trace retrieval and generation |
+| Product manuals | Unstructured knowledge | Approved product documents |
+| Return policy | Unstructured or structured reference | Policy repository |
+| Product specifications | Structured reference data | Product catalogue API |
+| Customer profile | Personal business data | Customer API |
+| Order status | Live operational data | Order management API |
+| Return request | Business transaction | Return service API |
 
-These are candidates, not mandatory selections.
+### Recommended pattern
 
-For example, if the existing database already supports the required search and vector capabilities, introducing another database may not be justified.
+**Hybrid architecture: RAG + business APIs + authorised actions.**
 
-## 5. Example data model
+Example interaction:
 
-The application needs to retain document identity, metadata and access information.
-
-An illustrative model:
-
-**KnowledgeDocument**
-
-| Field | Purpose |
-|---|---|
-| id | Unique document identifier |
-| title | Document title |
-| source_id | Original source reference |
-| version | Document version |
-| status | Draft, approved, superseded |
-| classification | Public, internal, confidential, restricted |
-| owner | Responsible department |
-| effective_date | Policy effective date |
-| updated_at | Last modification |
-| ingestion_status | Processing status |
-
-**KnowledgeChunk**
-
-| Field | Purpose |
-|---|---|
-| id | Unique chunk identifier |
-| document_id | Parent document |
-| content | Extracted text |
-| section | Document section |
-| page_number | Original page reference |
-| metadata | Retrieval attributes |
-| embedding | Semantic representation, if used |
-
-The actual schema should reflect the existing application's data model and search platform.
-
-## 6. Example user interaction
-
-Employee asks:
-
-"How many days of annual leave am I entitled to?"
+Customer: "Can I return my order, and has it been delivered?"
 
 The application should:
 
-1. Authenticate the employee.
-2. Establish the employee's permitted knowledge scope.
-3. Search approved policy documents.
-4. Retrieve the relevant annual leave section.
-5. Check that the document is current and accessible.
-6. Provide the retrieved content to the model.
-7. Generate an answer grounded in the retrieved section.
-8. Return the document reference.
+1. Retrieve the applicable return policy using RAG or an appropriate policy service.
+2. Retrieve the customer's order through an authorised order API.
+3. Confirm the order's current status.
+4. Apply the relevant policy and business rules.
+5. Explain the outcome with appropriate source references.
+6. If a return is requested, invoke the authorised return process.
+7. Confirm the result using the transaction service response.
 
-### Illustrative response
+### Important design decisions
 
-"According to the company's Annual Leave Policy, the annual leave entitlement is specified in the policy section applicable to your employee category.
+- Customer identity must be verified.
+- The order API must enforce customer ownership.
+- The model must not infer that a customer owns an order simply because they provide an order number.
+- Return eligibility must be validated by the appropriate business rules.
+- The model must not claim a return has been processed unless the transaction service confirms it.
+- Customer-specific information must not be placed in a shared retrieval context.
 
-You can review the relevant section here:
+### What not to do
 
-Source: Annual Leave Policy  
-Section: Annual Leave Entitlement  
-Version: 2026"
+- Index every customer's order and use RAG to answer order-status questions.
+- Use an old indexed copy of order status as the authoritative answer.
+- Allow the model to determine transaction eligibility without backend validation.
+- Treat a generated confirmation as proof that a transaction succeeded.
 
-The actual entitlement must come from the retrieved document. The AI must not invent a number or assume all employee categories have the same entitlement.
+### Acceptance criteria
 
-## 7. Security example
+- Policy questions use approved policy information.
+- Order questions use current authorised order data.
+- Customers cannot access another customer's information.
+- Return actions are validated by the business service.
+- The assistant accurately distinguishes recommendations from completed transactions.
 
-Consider two users:
+---
 
-- Employee A: Standard employee.
-- Employee B: HR manager.
+## Example 3 — Product Knowledge Assistant
 
-A restricted HR document contains information about internal compensation policies.
+### Business request
 
-When Employee A asks about compensation:
+"Build an assistant that helps users find products based on what they need, even if they do not know the exact product name."
 
-- The retrieval layer must not return restricted content.
-- The model must never receive that content as context.
-- The application must not rely on the model to hide information after retrieval.
+### Understand the requirement
 
-When Employee B asks the same question:
+A user may ask:
 
-- The application checks the HR manager's permissions.
-- If authorised, relevant content can be retrieved.
-- The answer includes appropriate source references.
+"I need a lightweight laptop for travel with a long battery life."
 
-This must be enforced by the backend, not by hiding documents in the user interface.
+The application needs to understand the intent and find suitable products.
 
-## 8. Example acceptance criteria
+### Architecture assessment
 
-| ID | Acceptance criterion |
+| Information | Type | Candidate approach |
+|---|---|---|
+| Product descriptions | Structured or semi-structured | Product catalogue |
+| Product specifications | Structured | Product API or database |
+| Product manuals | Unstructured | Search or RAG |
+| Current price | Frequently changing | Live product or pricing API |
+| Stock availability | Live operational | Inventory API |
+| Similarity to user request | Semantic | Embeddings or semantic search |
+
+### Recommended pattern
+
+**Structured filtering + semantic retrieval + live APIs, where justified.**
+
+A possible flow:
+
+1. Interpret the user's requirements.
+2. Extract relevant product attributes.
+3. Apply structured filters to the product catalogue.
+4. Use semantic retrieval if descriptions or user language require it.
+5. Retrieve current prices and availability from authoritative services.
+6. Present matching products with grounded explanations.
+
+### Important design decisions
+
+- Use structured fields for measurable constraints such as weight, size and price.
+- Use semantic search for less structured concepts such as intended use or descriptive preferences.
+- Do not rely on embeddings alone for numeric requirements.
+- Retrieve current availability and pricing from the appropriate source.
+- Explain why a product matched the user's stated needs.
+
+### What not to do
+
+- Put all product attributes into document chunks and expect RAG to perform precise filtering.
+- Use a stale index as the source of current prices.
+- Claim a product meets a numeric requirement without checking the actual specification.
+
+### Acceptance criteria
+
+- Numeric filters return products that meet the specified constraints.
+- Semantic retrieval finds relevant products when wording differs.
+- Current price and availability come from authoritative services.
+- Explanations can be traced to product information.
+
+---
+
+## Example 4 — AI Assistant for Live Business Operations
+
+### Business request
+
+"Build an AI assistant that can answer questions about bookings, flights and operational status."
+
+### Understand the requirement
+
+The assistant may need to answer:
+
+- "What is the status of this booking?"
+- "Has this flight been delayed?"
+- "What are the latest operational updates?"
+- "Explain the disruption policy."
+- "What options are available to this passenger?"
+
+These questions do not all have the same information requirements.
+
+### Architecture assessment
+
+| Information | Type | Candidate approach |
+|---|---|---|
+| Booking record | Structured and personal | Booking API |
+| Flight status | Live operational | Operational API |
+| Disruption policy | Knowledge content | RAG or policy service |
+| Passenger options | Business rules | Authoritative business service |
+| Historical disruption reports | Historical content | Search or RAG |
+
+### Recommended pattern
+
+**Business APIs for current operations, RAG for supporting knowledge, and business services for decisions and actions.**
+
+The assistant should not use an indexed document as the authoritative source for live flight or booking status.
+
+### Important design decisions
+
+- Define freshness requirements for operational information.
+- Use the correct system of record for each operational fact.
+- Apply passenger identity and booking ownership controls.
+- Distinguish a published policy from an operational decision.
+- Handle API unavailability without inventing a status.
+- Ensure any booking change or passenger action is performed through an authorised service.
+
+### What not to do
+
+- Build a single vector index and expect it to represent the current operational state.
+- Treat model-generated interpretations as authoritative operational decisions.
+- Allow retrieved documents to authorise a booking change.
+
+---
+
+## Example 5 — A Small Application with a Few Documents
+
+### Business request
+
+"I have a small application with five short reference documents. I want users to ask questions about them."
+
+### Understand the requirement
+
+The application has a limited and relatively stable collection of content.
+
+The first question should be whether a dedicated RAG pipeline is justified.
+
+### Possible options
+
+| Option | When it may be suitable |
 |---|---|
-| AC-01 | Employees can ask questions about approved company policies. |
-| AC-02 | Answers are grounded in retrieved policy content. |
-| AC-03 | Answers include valid document references. |
-| AC-04 | Restricted documents are not retrieved for unauthorised users. |
-| AC-05 | Updated policies are reflected within the agreed freshness target. |
-| AC-06 | Superseded policies are not presented as current guidance. |
-| AC-07 | The assistant acknowledges when sufficient evidence is unavailable. |
-| AC-08 | Retrieval and access decisions can be audited. |
+| Include selected content in the model context | Small, stable content that fits within the available context |
+| Simple document search | Exact or basic search is sufficient |
+| Existing database search | Content is already stored in a suitable database |
+| Lightweight retrieval | Content needs to be selected dynamically |
+| Full RAG pipeline | Content volume, query complexity or growth justifies it |
 
-## 9. What the AI should implement
+### Recommended approach
 
-A proposed implementation sequence:
+Start with the simplest approach that meets the quality requirements.
 
-**Phase 1 — Foundation**
-- Inspect the existing application and infrastructure.
-- Identify document sources and permissions.
-- Agree the logical architecture.
-- Define the document and metadata model.
+A lightweight document retrieval implementation may be sufficient. A separate vector database, asynchronous ingestion service and complex orchestration layer may add unnecessary cost and operational effort.
 
-**Phase 2 — Knowledge ingestion**
-- Implement document discovery and ingestion.
-- Extract content from supported formats.
-- Preserve document and section references.
-- Implement indexing and update handling.
+### What to validate
 
-**Phase 3 — Retrieval and AI**
-- Implement permission-aware retrieval.
-- Integrate the approved AI model.
-- Generate answers grounded in retrieved content.
-- Return source citations.
+- Does the content fit within the model context?
+- Are documents updated frequently?
+- Are users asking questions across multiple documents?
+- Is semantic retrieval materially better than basic search?
+- Are permissions or tenant isolation required?
+- Is there a credible growth or scale requirement?
 
-**Phase 4 — Validation**
-- Test representative questions.
-- Test restricted document access.
-- Test outdated and conflicting documents.
-- Test missing information.
-- Evaluate answer grounding and retrieval quality.
+### Core lesson
 
-**Phase 5 — Operational readiness**
-- Add ingestion monitoring.
-- Add retrieval and generation observability.
-- Define retention and deletion.
-- Document operational ownership.
+A technology pattern should solve a real problem. Do not build an enterprise RAG platform for a use case that needs a simple document search.
 
-## 10. Architectural lessons
+---
 
-This example demonstrates why building an AI assistant is more than connecting a frontend to an LLM.
+## Example 6 — Multi-Tenant Knowledge Assistant
 
-The application needs an architecture for:
+### Business request
 
-- Finding information.
-- Understanding its source and authority.
-- Processing and maintaining knowledge.
-- Enforcing access permissions.
-- Retrieving relevant context.
-- Grounding generated answers.
-- Validating quality.
-- Operating the solution over time.
+"Build a SaaS application where each customer can upload their own documents and ask questions about them."
 
-The AI model generates the answer. The surrounding architecture determines what information it can use, whether it is allowed to access it, and how trustworthy the resulting answer can be.
+### Understand the requirement
+
+The application must:
+
+- Support multiple customer organisations.
+- Store and retrieve customer-specific content.
+- Ensure one customer cannot access another customer's information.
+- Handle document ownership, updates and deletion.
+- Support user-level permissions within each organisation.
+- Scale ingestion and retrieval as usage grows.
+
+### Architecture assessment
+
+| Concern | Required consideration |
+|---|---|
+| Tenant identity | Trusted tenant context from authenticated application identity |
+| Document ownership | Tenant and user ownership |
+| Storage | Tenant-aware storage and access strategy |
+| Retrieval | Permission-aware and tenant-scoped retrieval |
+| Indexing | Tenant metadata and isolation controls |
+| Deletion | Tenant-specific document and derived-index deletion |
+| Observability | Avoid leaking content across tenant logs or diagnostics |
+| Administration | Controlled access for customer administrators and support staff |
+
+### Recommended pattern
+
+A tenant-aware document ingestion and retrieval architecture.
+
+The exact isolation model depends on risk, scale, regulatory obligations and platform capabilities.
+
+Possible strategies include:
+
+- Shared infrastructure with strongly enforced tenant filters.
+- Separate indexes or collections per tenant.
+- Separate storage or infrastructure for higher isolation requirements.
+
+These approaches have different cost, complexity and isolation characteristics. Do not assume that a tenant metadata filter alone is sufficient for every SaaS environment.
+
+### Important design decisions
+
+- Derive tenant identity from trusted authentication context, not a user-supplied request parameter alone.
+- Enforce tenant scope in the backend.
+- Validate access at retrieval time.
+- Protect against cross-tenant cache leakage.
+- Apply tenant scope to ingestion, indexing, deletion and administration.
+- Test negative access scenarios, not only successful queries.
+- Ensure support access is explicitly governed and auditable.
+
+### Acceptance criteria
+
+- Tenant A cannot retrieve Tenant B's documents.
+- Tenant users cannot access documents outside their permissions.
+- Tenant deletion removes or appropriately invalidates all associated content and indexes.
+- Cache and logging behaviour does not expose cross-tenant information.
+- Isolation tests run as part of the delivery pipeline.
+
+---
+
+## Example 7 — Reviewing an Existing RAG Implementation
+
+### Business request
+
+"Our AI assistant sometimes gives incorrect answers even though the relevant information exists in our documents. Improve the RAG implementation."
+
+### Do not immediately change the model or increase the chunk size.
+
+First identify where the failure occurs.
+
+### Diagnostic framework
+
+| Failure point | Possible issue | What to inspect |
+|---|---|---|
+| Source | Relevant document missing | Source coverage and ingestion status |
+| Extraction | Content not extracted correctly | Parsing, OCR and table extraction |
+| Chunking | Context split incorrectly | Chunk boundaries and retained headings |
+| Metadata | Important context lost | Source, version, date and classification |
+| Embeddings | Semantic representation unsuitable | Embedding model and content language |
+| Retrieval | Relevant content not returned | Search queries and retrieved candidates |
+| Ranking | Good content ranked too low | Ranking and reranking |
+| Filtering | Relevant content excluded | Metadata and permission filters |
+| Context assembly | Evidence omitted or truncated | Token budget and context selection |
+| Generation | Model misinterprets evidence | Prompt, model behaviour and grounding |
+| Citation | Wrong source displayed | Citation mapping and source references |
+| Freshness | Old information retrieved | Update and invalidation lifecycle |
+
+### Recommended approach
+
+1. Collect representative failed questions.
+2. Capture the retrieved documents and relevant metadata.
+3. Identify whether the correct source was available.
+4. Determine whether the failure occurred during extraction, retrieval, filtering, context assembly or generation.
+5. Correct the relevant stage.
+6. Re-run the evaluation dataset.
+7. Compare quality, latency and cost.
+8. Document the change and its trade-offs.
+
+### What not to do
+
+- Increase the number of retrieved chunks without diagnosis.
+- Change embedding models without a comparison dataset.
+- Increase context size without checking relevance.
+- Assume a more capable model will fix missing or incorrect evidence.
+- Optimise a few demonstration questions while ignoring broader evaluation results.
+
+### Core lesson
+
+A RAG answer is the result of a pipeline. Diagnose the stage that failed before changing the technology.
+
+---
+
+## Example 8 — A User Asks the AI to Take Action Based on a Document
+
+### Business request
+
+"Read the supplier contract and approve the payment if the conditions are met."
+
+### Understand the requirement
+
+This is not simply a document retrieval problem. It combines:
+
+- Document understanding.
+- Structured business information.
+- Policy or contractual interpretation.
+- Financial controls.
+- An approval workflow.
+- A consequential business action.
+
+### Recommended pattern
+
+**Document retrieval and analysis + authoritative business data + controlled workflow.**
+
+The AI may help extract relevant contract clauses and identify conditions for review. It must not independently bypass the organisation's approval and payment controls.
+
+### Important design decisions
+
+- Establish which contract version is authoritative.
+- Retrieve relevant clauses with traceable references.
+- Retrieve payment and supplier information from authoritative systems.
+- Validate conditions through approved business rules.
+- Apply the organisation's approval policy.
+- Require authorised human approval where required.
+- Execute payment only through the approved payment workflow.
+- Audit the evidence, decision, approver and resulting transaction.
+
+### Core lesson
+
+Retrieving information and recommending an action are different from having authority to execute that action.
+
+**RAG provides context. It does not provide business authority.**
